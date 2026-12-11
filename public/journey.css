@@ -3,13 +3,8 @@
 @media(max-width:580px){#panel-journey{padding-top:84px}.journey-hero{gap:12px;margin:25px 0}.journey-hero h1{font-size:40px;letter-spacing:-1.5px}.journey-level-stamp{width:72px;height:72px}.journey-level-stamp strong{font-size:27px}.journey-level-stamp span{font-size:7px;letter-spacing:.6px}.journey-next{padding:24px}.journey-next h2{font-size:29px}.journey-chapters{grid-template-columns:repeat(2,1fr)}.journey-skills,.journey-bottom-grid,.journey-form-grid{grid-template-columns:1fr}.journey-form-grid textarea,.journey-form-grid select{font-size:16px}.journey-section-heading{align-items:flex-start;flex-direction:column}.journey-skill{padding:23px}.journey-profile{padding:20px}}
 
 .guest-intro {display:none}
-html[data-guest] #journey-open,html[data-guest] #panel-journey > :not(.guest-intro) {display:none}
+html[data-guest] .lesson-preview,html[data-guest] #panel-journey > :not(.guest-intro) {display:none}
 html[data-guest] .guest-intro {display:block;margin:0 auto;max-width:26rem;text-align:center;font-size:1rem;line-height:1.55;color:#61493d}
-html[data-guest] #lesson-hint {font:normal clamp(1.6rem,4vw,2.2rem)/1.2 Georgia,serif;color:#44372f;margin:0 0 1rem}
 .sign-in:not([hidden]) {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 1.25rem;border-radius:22px;background:#a7372a;color:#fff;font:600 .9375rem system-ui;text-decoration:none}
 .sign-in:hover {background:#8f2d23}
 .sign-in:focus-visible {outline:3px solid #965944;outline-offset:4px}
-@media(max-height:540px) {
-  html[data-guest] .lesson-preview {position:static;transform:none;width:100%;padding:78px 0 24px}
-  html[data-guest] #panel-talk {padding-bottom:28px}
-}

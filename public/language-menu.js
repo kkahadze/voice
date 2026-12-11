@@ -8,7 +8,6 @@ for (const link of document.querySelectorAll('a.sign-in')) {
 document.title=`Voice · ${languageName}`;
 $('current-language').textContent=languageName;
 trigger.setAttribute('aria-label',`Learning language: ${languageName}`);
-$('lesson-hint').textContent=`Your ${languageName}, growing with you.`;
 $('journey-language').textContent=`YOUR ${languageName.toUpperCase()} · A LIVING JOURNEY`;
 $('journey-goal-label').textContent=`What do you want ${languageName} to make possible?`;
 $('journey-form').elements.goal.placeholder=`Conversations with friends, reading literature, working in ${languageName}…`;

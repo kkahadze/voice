@@ -59,6 +59,9 @@ export async function createLiveSession(request, env, { fetcher = fetch } = {}) 
   const credential = await resolveCredential(request, env, userId);
   if (!credential) return json({ error: 'Add your API key to start talking.', code: 'key_required' }, 401);
 
+  // The custom voice belongs to the hosted project. Personal keys use a built-in voice.
+  if (credential.source === 'session') config = { ...config, audio: { output: { voice: 'marin' } } };
+
   let response;
   try {
     response = await fetcher('https://api.openai.com/v1/live/sessions', {

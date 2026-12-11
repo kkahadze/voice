@@ -1,6 +1,10 @@
 import {activeLanguage,languageName} from './languages.js';
 const $=id=>document.getElementById(id),trigger=$('language-trigger'),menu=$('language-options'),notice=$('language-notice');
 document.documentElement.dataset.learningLanguage=activeLanguage;
+for (const link of document.querySelectorAll('a.sign-in')) {
+ const returnTo = '/?lang=' + activeLanguage;
+ link.href = '/signin-with-chatgpt?return_to=' + encodeURIComponent(returnTo);
+}
 document.title=`Voice · ${languageName}`;
 $('current-language').textContent=languageName;
 trigger.setAttribute('aria-label',`Learning language: ${languageName}`);

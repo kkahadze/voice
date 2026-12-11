@@ -35,9 +35,16 @@ async function session(request, env, userId, now) {
   } catch { return null; }
 }
 
-// Server-only: future voice endpoints can resolve a credential without exposing it to JavaScript.
+// Only the configured Sites identity can spend the hosted project's credits.
+// Do not fall back to a shared key when the owner binding is absent.
+function hostedKey(env, userId) {
+  return userId && userId === env.VOICE_OWNER_ID ? env.OPENAI_API_KEY?.trim() : null;
+}
+
 export async function resolveCredential(request, env, userId, now = Date.now()) {
-  if (env.OPENAI_API_KEY?.trim()) return { key: env.OPENAI_API_KEY.trim(), source: 'server' };
+  if (!userId || userId !== request.headers.get('oai-authenticated-user-id')) return null;
+  const key = hostedKey(env, userId);
+  if (key) return { key, source: 'server' };
   const saved = await session(request, env, userId, now);
   return saved ? { key: saved.key, source: 'session', expiresAt: saved.expiresAt } : null;
 }
@@ -59,7 +66,10 @@ export async function handleConnection(request, env, { fetcher = fetch, now = Da
   }
   if (!['POST', 'DELETE'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405);
   if (request.headers.get('origin') !== new URL(request.url).origin) return json({ error: 'Please reopen this app and try again.' }, 403);
-  if (request.method === 'DELETE') return json({ configured: !!env.OPENAI_API_KEY?.trim(), source: env.OPENAI_API_KEY?.trim() ? 'server' : null }, 200, cookie(request, '', 0));
+  if (request.method === 'DELETE') {
+    const configured = !!hostedKey(env, userId);
+    return json({ configured, source: configured ? 'server' : null }, 200, cookie(request, '', 0));
+  }
   if (!request.headers.get('content-type')?.startsWith('application/json')) return json({ error: 'Expected a key.' }, 415);
   // Bound the body while reading, including requests without Content-Length.
   if (Number(request.headers.get('content-length')) > 4096) return json({ error: 'Key is too long.' }, 413);

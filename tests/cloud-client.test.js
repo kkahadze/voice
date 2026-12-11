@@ -49,3 +49,23 @@ test('browser imports once, uploads offline edits, hydrates remote changes, and 
   assert.equal(other.cloudStorage.getItem(key),null);
   assert.equal([...records.values()].filter(r=>r.owner==='bob').length,0);
 });
+
+test('public guest practice never loads the last account cache or writes to the server', async t => {
+  const originals = Object.fromEntries(['window','document','localStorage','fetch'].map(k => [k,globalThis[k]]));
+  t.after(() => { for(const [k,v] of Object.entries(originals)) if(v === undefined) delete globalThis[k]; else globalThis[k] = v; });
+  globalThis.window = new EventTarget();
+  globalThis.document = { documentElement: {dataset: {guest:'true'}} };
+  let reads = 0, requests = 0;
+  globalThis.localStorage = { getItem(){ reads++; return 'private'; } };
+  globalThis.fetch = async () => {requests++; throw Error('unexpected fetch');};
+  const client = await import('../public/cloud-store.js?guest');
+  await client.cloudReady;
+  const key = 'voice-flashcards-fsrs-v2';
+  assert.equal(client.cloudStorage.getItem(key), null);
+  client.cloudStorage.setItem(key, 'temporary');
+  assert.equal(client.cloudStorage.getItem(key), 'temporary');
+  await client.flushCloud();
+  await client.refreshCloud();
+  assert.equal(reads, 0);
+  assert.equal(requests, 0);
+});

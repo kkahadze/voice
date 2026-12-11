@@ -89,7 +89,7 @@ test('browser sync cannot inject or replace server-generated adaptive evidence',
  assert.equal(saved.assessment.learning.observations[0].targetId,'B1-interaction');assert.equal(saved.status,'undone');assert.equal(buildJourney(await readRecords(DB,'alice')).reviewedSessions,0);
 });
 test('a completed review changes the saved profile and the next tutor session, using the existing server key',async t=>{
- const DB=await database(t),env={DB,OPENAI_API_KEY:'sk-test-existing-key'},sdp='v=0\r\n';
+ const DB=await database(t),env={DB,VOICE_OWNER_ID: 'alice', OPENAI_API_KEY:'sk-test-existing-key'},sdp='v=0\r\n';
  const start=await createLiveSession(req('/api/live/session','POST',{sdp}),env,{fetcher:async()=>Response.json({session:{id:'adaptive-live'},transport:{sdp}})});
  assert.equal(start.status,201);
  const memory={category:'goal',text:'Wants to finish important work',quote:transcript[3].text};

@@ -32,13 +32,24 @@ test('server exchanges SDP using the encrypted user credential and trusted confi
     assert.equal(url, 'https://api.openai.com/v1/live/sessions');
     assert.equal(options.headers.Authorization, `Bearer ${key}`);
     assert.equal(options.redirect, 'manual');
-    const sent=JSON.parse(options.body);assert.equal(sent.session.model,configForMode('talk').model);assert.deepEqual(sent.transport,{type:'webrtc',sdp});assert.match(sent.session.instructions,/ADAPTIVE RUSSIAN LESSON/);assert.match(sent.session.delegation.responses.instructions,/ADAPTIVE RUSSIAN LESSON/);
+    const sent=JSON.parse(options.body);assert.equal(sent.session.audio.output.voice,'marin');assert.equal(sent.session.model,configForMode('talk').model);assert.deepEqual(sent.transport,{type:'webrtc',sdp});assert.match(sent.session.instructions,/ADAPTIVE RUSSIAN LESSON/);assert.match(sent.session.delegation.responses.instructions,/ADAPTIVE RUSSIAN LESSON/);
     return Response.json({ session: { id: 'opaque:session/keep-exact', extra: key }, transport: { sdp, type: 'webrtc' }, credential: key }, { status: 201 });
   } });
   assert.equal(calls, 1); assert.equal(result.status, 201);
   assert.equal(result.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await result.json(), { session: { id: 'opaque:session/keep-exact' }, transport: { type: 'webrtc', sdp } });
 });
+test('a public visitor cannot start a call on the owner’s account', async t => {
+  const DB = await database(t);
+  const env = { DB, VOICE_OWNER_ID: 'user-a', OPENAI_API_KEY: key };
+  let calls = 0;
+  const options = { fetcher: async () => { calls++; throw Error('Unexpected provider request'); } };
+  const response = await createLiveSession(request({ sdp, userId: 'user-a' }, { 'oai-authenticated-user-id': 'visitor' }), env, options);
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).code, 'key_required');
+  assert.equal(calls, 0);
+});
+
 test('auth, origin, SDP and body limits are enforced before any provider request', async t => {
   const DB=await database(t);
   let calls = 0;
@@ -56,12 +67,12 @@ test('auth, origin, SDP and body limits are enforced before any provider request
 test('provider errors are actionable and never expose credentials', async t => {
   const DB=await database(t);
   for (const [providerStatus, expected] of [[400,400],[401,401],[403,403],[404,403],[429,429],[500,502],[302,502]]) {
-    const result = await createLiveSession(request(), { DB, OPENAI_API_KEY: key }, { fetcher: async () => Response.json({ error: { message: key } }, { status: providerStatus }) });
+    const result = await createLiveSession(request(), { DB, VOICE_OWNER_ID: 'user-a', OPENAI_API_KEY: key }, { fetcher: async () => Response.json({ error: { message: key } }, { status: providerStatus }) });
     assert.equal(result.status, expected); assert.ok(!(await result.text()).includes(key));
   }
-  const result = await createLiveSession(request(), { DB, OPENAI_API_KEY: key }, { fetcher: async () => { throw new Error(key); } });
+  const result = await createLiveSession(request(), { DB, VOICE_OWNER_ID: 'user-a', OPENAI_API_KEY: key }, { fetcher: async () => { throw new Error(key); } });
   assert.equal((await result.json()).incomplete, true);
-  const malformed = await createLiveSession(request(), { DB, OPENAI_API_KEY: key }, { fetcher: async () => Response.json({}) });
+  const malformed = await createLiveSession(request(), { DB, VOICE_OWNER_ID: 'user-a', OPENAI_API_KEY: key }, { fetcher: async () => Response.json({}) });
   assert.equal((await malformed.json()).incomplete, true);
 });
 test('transcript grouping uses audio times across overlapping speakers, preserving exact deltas', () => {

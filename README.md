@@ -1,8 +1,10 @@
 # Voice
 
-Minimal Russian learning app with browser-local learning boards.
+Practice Russian and Spanish with voice lessons, listening exercises and flashcards.
 
-Talk and Listen use a saved prompt-generated Russian tutor voice with GPT-Live.
+Guests can practice in memory without signing in. Sign in with ChatGPT to save progress. Voice lessons and AI reviews use each visitor's own OpenAI API key and are billed to that project.
+
+The hosted owner account uses a saved prompt-generated Russian tutor voice with GPT-Live. Visitors using personal keys use the built-in Marin voice.
 The voice ID and original description are in `server/russian-voice.js`; its description
 is included in the session instructions. Creation used the hosted OpenAI project,
 so replacement API keys must have access to that voice. Start a new session after
@@ -16,15 +18,14 @@ The Sites platform supplies authenticated user identity in production.
 
 ## API setup
 
-Set an optional server-side `OPENAI_API_KEY` in `.env.local` for local development
-or in Sites runtime secrets for hosting. Local env files are not deployed.
-The app checks this key before prompting. Without it, users can enter their own
-key in the connection dialog. The backend verifies access to OpenAI's model-list
+To use a hosted key for your own lessons, set both `OPENAI_API_KEY` and `VOICE_OWNER_ID` in Sites runtime secrets or in `.env.local` for development. Use the owner's exact site-scoped `oai-authenticated-user-id` as `VOICE_OWNER_ID`. The hosted key is disabled when the owner ID is missing or does not match.
+
+Other signed-in visitors can enter their own key in the connection dialog. The backend verifies access to OpenAI's model-list
 endpoint, encrypts the key in an HttpOnly cookie bound to the authenticated user,
 and remembers it for one year, renewing it on return visits (at most daily).
 Still-valid four-hour cookies upgrade automatically on the next connection check.
 Set `API_SESSION_SECRET` to a random 32-byte base64 value as a server-side secret
-and keep it stable across deployments. Never expose either variable in client code.
+and keep it stable across deployments. Keep these settings on the server.
 
 Key setup is also available from **Developer mode → API connection**.
 No key is kept in localStorage or sessionStorage. “Forget key” clears the browser's

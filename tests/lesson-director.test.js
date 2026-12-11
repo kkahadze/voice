@@ -10,7 +10,7 @@ const req=(body,user='alice',language='ru')=>new Request(origin+'/api/live/direc
 const move={move:'switch_topic',topic:'travel',utterance:'Давай поговорим о путешествиях. Куда ты хотел бы поехать?'};
 const body=(extra={})=>({action:'move',sessionId:'live1',delegationId:'del1',revision:1,context:[{speaker:'user',text:'Давай сменим тему.'}],...extra});
 async function setup(t){
- const DB=await database(t),env={DB,OPENAI_API_KEY:'fake-test-key',VOICE_LESSON_DIRECTOR:'agents'};
+ const DB=await database(t),env={DB,VOICE_OWNER_ID: 'alice', OPENAI_API_KEY:'fake-test-key',VOICE_LESSON_DIRECTOR:'agents'};
  let config;
  const r=await createLiveSession(new Request(origin+'/api/live/session',{method:'POST',headers:{origin,'content-type':'application/json','oai-authenticated-user-id':'alice'},body:JSON.stringify({sdp})}),env,{fetcher:async(url,options)=>{config=JSON.parse(options.body).session;return Response.json({session:{id:'live1'},transport:{sdp}});}});
  assert.equal(r.status,201);assert.equal((await r.json()).director,true);assert.deepEqual(config.delegation,{type:'client'});

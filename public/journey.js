@@ -1,5 +1,5 @@
 import {languageApi,activeLanguage} from './languages.js';
-import {cloudReady,refreshCloud} from './cloud-store.js';
+import {cloudReady,refreshCloud,guest} from './cloud-store.js';
 import {getPractice} from './practice-store.js';
 import {levels} from './journey-core.js';
 import {assessSession} from './session-review.js';
@@ -44,7 +44,7 @@ function render(){
  if(!settingsDirty){const f=$('journey-form');for(const k of ['goal','interests','minutes','corrections'])f.elements[k].value=data.settings[k];f.elements.memory.checked=data.settings.memory;}
 }
 function message(text){$('journey-message').textContent=text;}
-async function load(){try{data=await api();if(!root.dataset.loaded){selected=data.current;root.dataset.loaded='true';}render();message('');}catch(e){message(e.message);}}
+async function load(){if(guest)return;try{data=await api();if(!root.dataset.loaded){selected=data.current;root.dataset.loaded='true';}render();message('');}catch(e){message(e.message);}}
 $('journey-form').addEventListener('input',()=>{settingsDirty=true;});
 $('journey-form').onsubmit=async e=>{e.preventDefault();const f=e.target,b=$('journey-save');b.disabled=true;try{await api({action:'settings',goal:f.elements.goal.value,interests:f.elements.interests.value,minutes:Number(f.elements.minutes.value),corrections:f.elements.corrections.value,memory:f.elements.memory.checked});settingsDirty=false;await load();message('Preferences saved. Your next conversation will use them.');}catch(e){message(e.message);}finally{b.disabled=false;}};
 $('journey-retry').onclick=load;

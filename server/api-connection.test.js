@@ -16,11 +16,29 @@ const accept = async () => new Response('{}');
 
 test('missing key prompts; server key is detected without being returned', async () => {
   assert.deepEqual(await (await handleConnection(request(), env)).json(), { configured: false, source: null, expiresAt: null });
-  const response = await handleConnection(request(), { ...env, OPENAI_API_KEY: key });
+  const response = await handleConnection(request(), { ...env, VOICE_OWNER_ID: 'user-a', OPENAI_API_KEY: key });
   const text = await response.text();
   assert.equal(JSON.parse(text).source, 'server'); assert.ok(!text.includes(key));
   assert.equal(response.headers.get('cache-control'), 'no-store');
 });
+test('the hosted key is owner-only, even when a visitor deletes or supplies a key', async () => {
+  const hosted = { ...env, VOICE_OWNER_ID: 'owner', OPENAI_API_KEY: 'owner-only-test-key' };
+  assert.equal(await resolveCredential(request(), hosted, 'user-a'), null);
+  assert.equal(await resolveCredential(request(), hosted, 'owner'), null);
+  assert.equal(await resolveCredential(request(), { ...env, OPENAI_API_KEY: key }, 'user-a'), null);
+  for (const method of ['GET', 'DELETE']) {
+    const result = await handleConnection(request(method), hosted);
+    assert.equal((await result.json()).configured, false);
+  }
+  const saved = await handleConnection(request('POST', { key }), hosted, { fetcher: accept });
+  const cookie = saved.headers.get('set-cookie');
+  const visitor = await resolveCredential(request('GET', undefined, { cookie }), hosted, 'user-a');
+  assert.equal(visitor.source, 'session');
+  assert.equal(visitor.key, key);
+  const ownerRequest = request('GET', undefined, { 'oai-authenticated-user-id': 'owner' });
+  assert.equal((await resolveCredential(ownerRequest, hosted, 'owner')).source, 'server');
+});
+
 test('verified session is encrypted, user-bound, expiring, and removable', async () => {
   let forwarded;
   const result = await handleConnection(request('POST', { key }), env, { now: 1000, fetcher: async (url, init) => { forwarded = { url, init }; return accept(); } });

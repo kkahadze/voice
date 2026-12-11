@@ -18,7 +18,7 @@ const req=(path,language='ru',body,user='alice')=>new Request(origin+path+(langu
 const update=(id,changes,language='ru')=>({id,mode:'update',userId:'alice',language,changes});
 const spanishTurns=[{speaker:'teacher',text:'¿Por qué cambiaste de planes?'},{speaker:'user',text:'Quería ir a la montaña, pero empezó a llover.'},{speaker:'teacher',text:'¿Qué hiciste después?'},{speaker:'user',text:'Decidí visitar un museo porque me gusta la historia.'}];
 test('language selection defaults to Russian and rejects unsupported or ambiguous language codes',async t=>{
- const DB=await database(t),env={DB,OPENAI_API_KEY:key};
+ const DB=await database(t),env={DB,VOICE_OWNER_ID: 'alice', OPENAI_API_KEY:key};
  assert.equal(requestLanguage(req('/api/journey',null)),'ru');assert.equal(requestLanguage(req('/api/journey','es')),'es');
  assert.throws(()=>requestLanguage(new Request(origin+'/?language=ru&language=es')));
  for(const [handler,path,body] of [[handleLearning,'/api/learning'],[handleJourney,'/api/journey'],[handleConnection,'/api/connection'],[createLiveSession,'/api/live/session',{sdp}],[reviewPractice,'/api/practice/review',{id:'x',mode:'talk',incomplete:false,transcript:spanishTurns}]])assert.equal((await handler(req(path,'fr',body),env)).status,400);
@@ -55,24 +55,24 @@ test('Spanish journey uses Spanish activities and grammar without inheriting Rus
 });
 test('Spanish live sessions and continuation use Spanish prompts and the existing credential',async t=>{
  const DB=await database(t);let sent;
- const result=await createLiveSession(req('/api/live/session','es',{sdp,language:'es',context:spanishTurns}),{DB,OPENAI_API_KEY:key},{fetcher:async(url,options)=>{
+ const result=await createLiveSession(req('/api/live/session','es',{sdp,language:'es',context:spanishTurns}),{DB,VOICE_OWNER_ID: 'alice', OPENAI_API_KEY:key},{fetcher:async(url,options)=>{
   assert.equal(options.headers.Authorization,'Bearer '+key);sent=JSON.parse(options.body).session;return Response.json({session:{id:'es-live'},transport:{sdp}});
  }});
  assert.equal(result.status,201);assert.match(sent.instructions,/profesor de español/);assert.match(sent.instructions,/CONTINUACIÓN/);assert.match(sent.instructions,/ADAPTIVE SPANISH LESSON/);assert.doesNotMatch(sent.instructions,/[\u0400-\u04ff]/);assert.doesNotMatch(sent.delegation.responses.instructions,/[\u0400-\u04ff]/);
  const plans=await readRecords(DB,learningUserId('alice','es'));assert.equal(plans.find(r=>r.id==='plan:es-live').value.language,'es');assert.equal((await readRecords(DB,'alice')).length,0);
- const wrong=await createLiveSession(req('/api/live/session','es',{sdp,language:'ru'}),{DB,OPENAI_API_KEY:key});assert.equal(wrong.status,400);
+ const wrong=await createLiveSession(req('/api/live/session','es',{sdp,language:'ru'}),{DB,VOICE_OWNER_ID: 'alice', OPENAI_API_KEY:key});assert.equal(wrong.status,400);
  const esTopic=spanishTopicCurriculum.find(t=>t.mode==='talk');assert.ok(configForMode('talk',undefined,esTopic.id,'es').instructions.includes(esTopic.prompt));
  assert.throws(()=>configForMode('talk',undefined,esTopic.id,'ru'));
  assert.doesNotMatch(withConversationContext({instructions:'Tutor'},spanishTurns,'es').instructions,/[\u0400-\u04ff]/);
 });
 test('Spanish listening preserves the selected passage and plans comprehension at its level',async t=>{
  const DB=await database(t),lesson=spanishListenCurriculum.find(c=>c.level==='C1');let sent;
- const response=await createLiveSession(req('/api/live/session','es',{sdp,mode:'listen',lessonId:lesson.id}),{DB,OPENAI_API_KEY:key},{fetcher:async(url,options)=>{sent=JSON.parse(options.body).session.instructions;return Response.json({session:{id:'es-listen-live'},transport:{sdp}});}});
+ const response=await createLiveSession(req('/api/live/session','es',{sdp,mode:'listen',lessonId:lesson.id}),{DB,VOICE_OWNER_ID: 'alice', OPENAI_API_KEY:key},{fetcher:async(url,options)=>{sent=JSON.parse(options.body).session.instructions;return Response.json({session:{id:'es-listen-live'},transport:{sdp}});}});
  assert.equal(response.status,201);assert.ok(sent.includes(lesson.script));assert.ok(sent.includes(lesson.question));assert.match(sent,/selected listening passage/);assert.doesNotMatch(sent,/Starting activity/);
  const plan=(await readRecords(DB,learningUserId('alice','es'))).find(r=>r.id==='plan:es-listen-live').value;assert.equal(plan.level,'C1');assert.deepEqual(plan.targetIds,['C1-interpretation']);
 });
 test('Spanish reviews update only Spanish skills and memories; Russian IDs and mismatched sessions are rejected',async t=>{
- const DB=await database(t),env={DB,OPENAI_API_KEY:key},id='es-reviewed';
+ const DB=await database(t),env={DB,VOICE_OWNER_ID: 'alice', OPENAI_API_KEY:key},id='es-reviewed';
  const learning={...emptyLearning(),context:'culture',observations:[{targetId:'B1-interaction',outcome:'independent',reason:'Explained and expanded independently.',quotes:[spanishTurns[1].text,spanishTurns[3].text]}],memories:[{category:'interest',text:'Enjoys history',quote:spanishTurns[3].text}]};
  const result={summary:'Explained a change of plan.',updates:[{id:spanishTalkCurriculum[0].id,outcome:'success',reason:'Completed the task.',quote:spanishTurns[1].text}],learning};
  const body={id,mode:'talk',language:'es',at:Date.now(),incomplete:false,transcript:spanishTurns};let calls=0;
@@ -85,6 +85,6 @@ test('Spanish reviews update only Spanish skills and memories; Russian IDs and m
 });
 test('revealing a Spanish listening transcript never advances listening evidence',async t=>{
  const DB=await database(t);const lesson=spanishListenCurriculum[0];
- const response=await reviewPractice(req('/api/practice/review','es',{id:'shown-script',mode:'listen',language:'es',lessonId:lesson.id,at:Date.now(),incomplete:false,transcript:spanishTurns,transcriptRevealed:true}),{DB,OPENAI_API_KEY:key},{fetcher:async()=>{throw Error('Should not call model');}});
+ const response=await reviewPractice(req('/api/practice/review','es',{id:'shown-script',mode:'listen',language:'es',lessonId:lesson.id,at:Date.now(),incomplete:false,transcript:spanishTurns,transcriptRevealed:true}),{DB,VOICE_OWNER_ID: 'alice', OPENAI_API_KEY:key},{fetcher:async()=>{throw Error('Should not call model');}});
  assert.equal(response.status,200);const result=await response.json();assert.deepEqual(result.updates,[]);assert.deepEqual(result.learning.observations,[]);
 });

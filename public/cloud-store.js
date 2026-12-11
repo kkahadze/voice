@@ -6,6 +6,9 @@ const reads=new Map();
 let lastEventTime=0;
 let refreshTask=null;
 const browser=typeof window!=='undefined';
+// Guests can browse and practice in memory without opening a previous user's local cache.
+export const guest = browser && document.documentElement?.dataset?.guest === 'true';
+const guestValues = new Map();
 const cacheKey=id=>languageStorageKey('voice-cloud-cache-v1:'+id);
 const outboxPrefix=()=>`voice-cloud-outbox:${activeLanguage==='ru'?'':activeLanguage+':'}${encodeURIComponent(owner)}:`;
 const values=()=>joinState([...records.values()]);
@@ -58,6 +61,7 @@ async function connect() {
   imported=true;persist();
 }
 export async function flushCloud() {
+  if(guest)return;
   if(task)return task;
   task=(async()=>{
     if(!owner)await connect();
@@ -66,6 +70,7 @@ export async function flushCloud() {
   try{await task;status();}catch(error){status(error.message+' Your unsynced changes are kept on this device.');throw error;}finally{task=null;}
 }
 export async function refreshCloud() {
+  if(guest)return;
   if(refreshTask)return refreshTask;
   refreshTask=refreshSnapshot();
   try{return await refreshTask;}finally{refreshTask=null;}
@@ -76,7 +81,7 @@ async function refreshSnapshot() {
   const before=signature();mergeSnapshot(snapshot);if(signature()!==before)notify();
 }
 const retry=()=>refreshCloud().catch(error=>status(error.message+(cacheFailed?' Keep this page open.':' Your device will retry.')));
-export const cloudReady=browser?(async()=>{
+export const cloudReady=browser&&!guest?(async()=>{
   try{await connect();await refreshCloud();}
   catch(error){
     if(!owner){
@@ -92,12 +97,14 @@ export const cloudReady=browser?(async()=>{
 
 export const cloudStorage={
   getItem(key){
+    if(guest)return guestValues.get(key)??null;
     if(!browser)return null;
     if(syncedKeys.includes(key)){const raw=values()[key]??null;reads.set(key,raw);return raw;}
     // Read-only legacy migration paths. Never import another account's cache.
     return activeLanguage==='ru'&&localStorage.getItem('voice-cloud-legacy-owner')===owner?localStorage.getItem(key):null;
   },
   setItem(key,raw){
+    if(guest){guestValues.set(key,raw);return;}
     if(!owner)throw Error('Sign in to save your learning.');
     if(!syncedKeys.includes(key))throw Error('Unsupported learning data.');
     const changes=changedRecords(key,reads.has(key)?reads.get(key):values()[key],raw);

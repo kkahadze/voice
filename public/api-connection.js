@@ -6,6 +6,7 @@
   const description = document.querySelector('#api-description');
   const submit = document.querySelector('#api-submit');
   const retry = document.querySelector('#api-retry');
+  const signIn = document.querySelector('#api-sign-in');
   const forget = document.querySelector('#api-forget');
   const done = document.querySelector('#api-done');
   const entry = document.querySelector('#api-settings');
@@ -18,6 +19,8 @@
       method, credentials: 'same-origin', cache: 'no-store', signal,
       ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
     });
+    signIn.hidden = response.status !== 401;
+    if (!signIn.hidden) throw new Error('Sign in to use your own OpenAI API key for voice lessons.');
     let result;
     try { result = await response.json(); }
     catch { throw new Error('Couldn’t check the API connection. Please try again.'); }
@@ -29,7 +32,7 @@
     const configured = !!next?.configured;
     form.hidden = configured || !next;
     forget.hidden = next?.source !== 'session';
-    retry.hidden = !!next;
+    retry.hidden = !!next || !signIn.hidden;
     done.hidden = !configured;
     description.hidden = !configured;
     description.textContent = configured
@@ -102,5 +105,5 @@
     },
   };
   window.addEventListener('pagehide', () => finish(false));
-  check({ quiet: true });
+  if (!document.documentElement.dataset.guest) check({ quiet: true });
 })();

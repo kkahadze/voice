@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f5f1">
-  <meta name="description" content="A little space to speak. A simple, one-button voice interface.">
+  <meta name="description" content="Practice Russian or Spanish with conversations, listening exercises and flashcards.">
   <title>Voice</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="flashcards.css">
@@ -43,7 +43,12 @@
   </button>
   <main>
     <section id="panel-talk" role="tabpanel" aria-labelledby="tab-talk">
-      <div class="lesson-preview"><p id="lesson-hint">Your Russian, growing with you.</p><button type="button" id="journey-open">Your journey →</button></div>
+      <div class="lesson-preview"><p id="lesson-hint">Your Russian, growing with you.</p><button type="button" id="journey-open">Your journey →</button>
+        <div class="guest-intro">
+          <p>Try flashcards and listening exercises without an account. Sign in to save progress and use your own OpenAI API key for voice lessons.</p>
+          <a class="sign-in" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in with ChatGPT</a>
+        </div>
+      </div>
       <div id="conversation" role="log" aria-label="Conversation transcript" aria-live="off" tabindex="0" hidden></div>
       <audio id="voice-audio" autoplay playsinline></audio>
       <button id="enable-audio" class="dev-button audio-enable" hidden>Tap to hear the teacher</button>
@@ -76,6 +81,7 @@
     </div></section>
     <section id="panel-listen" class="music-listen" role="tabpanel" aria-labelledby="tab-listen" hidden><div id="listening-content"><label class="sr-only" for="music-song">Song</label><div class="song-picker"><select id="music-song" class="music-select"><option value="">Whole album</option></select><svg class="song-picker-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></div><audio id="music-player" hidden preload="none" data-source="/music/million-dollar-business.mp3"></audio><div class="music-transport" role="group" aria-label="Playback"><button id="music-previous" class="transport-skip" aria-label="Previous song" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5 8 12l11 7Z"/></svg></button><button id="music-toggle" class="transport-play" aria-label="Play" disabled><svg class="transport-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg><svg class="transport-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><button id="music-next" class="transport-skip" aria-label="Next song" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l11 7-11 7Z"/></svg></button></div><section id="music-transcript" aria-label="Song text"></section><details class="music-library"><summary>Words &amp; meanings</summary><div id="music-word-list"></div></details><p id="music-status" role="status"></p></div></section>
     <section id="panel-journey" role="tabpanel" aria-labelledby="tab-journey" hidden>
+      <div class="guest-intro"><p>Sign in to track your progress and get personal lessons. Guest practice lasts only until you leave this page.</p><a class="sign-in" href="/signin-with-chatgpt?return_to=%2F" target="_top">Sign in with ChatGPT</a></div>
       <header class="journey-hero"><div><span class="journey-eyebrow" id="journey-language">YOUR RUSSIAN · A LIVING JOURNEY</span><h1>A little more fluent.<br>Every day.</h1><p id="journey-subtitle">A path shaped around you.</p><span class="journey-muted" id="journey-count"></span></div><div class="journey-level-stamp"><span>Working toward</span><strong id="journey-level">B1</strong><span>and beyond</span></div></header>
       <div class="journey-next"><div><span class="journey-eyebrow" id="journey-session-length">YOUR NEXT CONVERSATION</span><h2 id="journey-focus-title">Finding your next step…</h2><p id="journey-focus-description"></p><p id="journey-focus-reason"></p><p id="journey-retrieval"></p></div><button type="button" id="journey-start" class="journey-button">Let’s practice ↗</button></div>
       <div class="journey-history" id="journey-pending" hidden><p id="journey-pending-copy"></p><button type="button" class="journey-button" id="journey-pending-retry">Retry waiting reviews</button></div>
@@ -102,10 +108,11 @@
     <p id="api-description" hidden></p>
     <form id="api-form" hidden>
       <label for="api-key">API key<input id="api-key" type="password" name="api-key" placeholder="sk-…" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="1003" required></label>
-      <p class="api-help">Kept encrypted for four hours. Never saved in browser local storage. Sent to OpenAI only to verify and use the API.</p>
+      <p class="api-help">Voice sends your key to its server to verify it and make requests to OpenAI. Usage is billed to your OpenAI project. An encrypted cookie remembers your key for a year and renews when you return. You can forget it in API settings.</p>
       <div class="api-actions"><button class="dev-button primary" id="api-submit" type="submit">Verify key</button><button class="dev-button" id="api-cancel" type="button">Not now</button></div>
     </form>
     <p id="api-message" role="alert"></p>
+    <a class="sign-in" id="api-sign-in" href="/signin-with-chatgpt?return_to=%2F" target="_top" hidden>Sign in with ChatGPT</a>
     <div class="api-actions"><button class="dev-button primary" id="api-retry" type="button" hidden>Try again</button><button class="dev-button primary" id="api-done" type="button" hidden>Done</button><button class="dev-button" id="api-forget" type="button" hidden>Forget key</button></div>
   </dialog>
   <script src="api-connection.js"></script>
